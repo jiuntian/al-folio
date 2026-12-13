@@ -1,0 +1,2 @@
+# Give the preview its own lockfile so local Git overrides never change the deployment pins.
+eval_gemfile '../../Gemfile'

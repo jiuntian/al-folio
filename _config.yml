@@ -285,8 +285,8 @@ keep_files:
   - CNAME
   - .nojekyll
 
-# Use al_folio_core as the theme runtime; local files can still override theme files.
-theme: al_folio_core
+# Choose al_folio_core or al_folio_theme_neubrutalism. Both use the core runtime.
+theme: al_folio_theme_neubrutalism
 
 # Plug-ins
 plugins:
@@ -313,6 +313,7 @@ plugins:
 
   # al-folio plugins
   - al_folio_core
+  - al_folio_theme_loader
   - al_icons
   - al_folio_cv
   - al_folio_distill

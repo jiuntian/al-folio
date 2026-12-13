@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Prefer local checkouts when available, otherwise use the locked Git sources.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+preview_dir=gems/themes
+export BUNDLE_GEMFILE="$PWD/$preview_dir/Gemfile"
+cp Gemfile.lock "$BUNDLE_GEMFILE.lock"
+if [[ -d ../al-folio-theme-loader/.git ]]; then
+  export BUNDLE_LOCAL__AL_FOLIO_THEME_LOADER="$PWD/../al-folio-theme-loader"
+fi
+if [[ -d ../al-folio-theme-neubrutalism/.git ]]; then
+  export BUNDLE_LOCAL__AL_FOLIO_THEME_NEUBRUTALISM="$PWD/../al-folio-theme-neubrutalism"
+fi
+bundle check || bundle install
+exec bundle exec jekyll serve --config "_config.yml,$preview_dir/_config.yml" \
+  --destination "$preview_dir/_site" --host 127.0.0.1 --port 4001 \
+  --livereload --livereload-port 35730 "$@"

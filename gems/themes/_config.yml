@@ -1,0 +1,4 @@
+# Jekyll loads al_folio_theme_loader as a dependency of this theme.
+# Switch to al_folio_core to use the standard theme with the same bundle.
+theme: al_folio_theme_neubrutalism
+cache_dir: gems/themes/.jekyll-cache
