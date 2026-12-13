@@ -1,13 +1,12 @@
 name: Deploy ssh v2
 
-on: 
+on:
   push:
     branches:
       - master
       - main
     paths:
       - "assets/**"
-      - "_sass/**"
       - "**.bib"
       - "**.html"
       - "**.js"
@@ -24,10 +23,10 @@ on:
       - "!.github/workflows/lighthouse-badger.yml"
       - "!.github/workflows/prettier.yml"
       - "!lighthouse_results/**"
-      - "!CONTRIBUTING.md"
-      - "!CUSTOMIZE.md"
-      - "!FAQ.md"
-      - "!INSTALL.md"
+      - "!docs/CONTRIBUTING.md"
+      - "!docs/CUSTOMIZE.md"
+      - "!docs/FAQ.md"
+      - "!docs/INSTALL.md"
       - "!README.md"
   pull_request:
     branches:
@@ -35,7 +34,6 @@ on:
       - main
     paths:
       - "assets/**"
-      - "_sass/**"
       - "**.bib"
       - "**.html"
       - "**.js"
@@ -52,75 +50,65 @@ on:
       - "!.github/workflows/lighthouse-badger.yml"
       - "!.github/workflows/prettier.yml"
       - "!lighthouse_results/**"
-      - "!CONTRIBUTING.md"
-      - "!CUSTOMIZE.md"
-      - "!FAQ.md"
-      - "!INSTALL.md"
+      - "!docs/CONTRIBUTING.md"
+      - "!docs/CUSTOMIZE.md"
+      - "!docs/FAQ.md"
+      - "!docs/INSTALL.md"
       - "!README.md"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   deploy:
     # available images: https://github.com/actions/runner-images#available-images
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout 🛎️
-      uses: actions/checkout@v4
-    - name: Setup Ruby 💎
-      uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: "3.3.5"
-        bundler-cache: true
-    - name: Setup Python 🐍
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.13"
-        cache: "pip" # caching pip dependencies
-#    - name: Cache APT imagemagick
-#      uses: awalsh128/cache-apt-pkgs-action@latest
-#      with:
-#        packages: imagemagick, libmagickwand-dev, ghostscript
-#        version: 1.1
-    - name: Update _config.yml ⚙️
-      uses: fjogeleit/yaml-update-action@main
-      with:
-        commitChange: false
-        valueFile: "_config.yml"
-        propertyPath: "giscus.repo"
-        value: ${{ github.repository }}
-    - name: Install and Build 🔧
-      run: |
-        sudo apt-get update && sudo apt-get install -y imagemagick
-        pip3 install -r requirements.txt --user
-        export JEKYLL_ENV=production
-        bundle exec jekyll build
-    - name: Purge unused CSS 🧹
-      run: |
-        npm install -g purgecss
-        purgecss -c purgecss.config.js
-    - name: Clean and Move files
-      run: yes | bin/move_file
-    # - name: copy file via ssh password
-    #   uses: appleboy/scp-action@master
-    #   with:
-    #     host: ${{ secrets.VM_PUBLIC_IP }}
-    #     username: ${{ secrets.DEPLOY_USERNAME }}
-    #     key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
-    #     port: ${{ secrets.VM_PORT }}
-    #     source: "."
-    #     target: ${{ secrets.VM_DEPLOY_PATH }}
-    #     overwrite: true
-    - name: Deploy via Rsync
-      uses: Burnett01/rsync-deployments@8.0.4 # 7.0.1
-      with:
-        # -a: archive mode, -v: verbose, -z: compress during transfer
-        # --no-perms/owner/group: the magic fix for your "Operation not permitted" error
-        switches: -avz --no-perms --no-owner --no-group -O
-        path: "."
-        remote_path: ${{ secrets.VM_DEPLOY_PATH }}
-        remote_host: ${{ secrets.VM_PUBLIC_IP }}
-        remote_user: ${{ secrets.DEPLOY_USERNAME }}
-        remote_key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+      - name: Checkout 🛎️
+        uses: actions/checkout@v7
+      - name: Setup Ruby 💎
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Setup Python 🐍
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: "pip" # caching pip dependencies
+      - name: Setup Node 🧰
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Install JS deps 📦
+        run: npm ci
+      - name: Update _config.yml ⚙️
+        uses: fjogeleit/yaml-update-action@dffe9a5223d84653c13374032382f6bb5de8e5ef # v0.17.0
+        with:
+          commitChange: false
+          valueFile: "_config.yml"
+          propertyPath: "giscus.repo"
+          value: ${{ github.repository }}
+      - name: Install and Build 🔧
+        run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          pip3 install -r requirements.txt
+          export JEKYLL_ENV=production
+          bundle exec jekyll build
+      - name: Purge unused CSS 🧹
+        run: |
+          npm install -g purgecss
+          purgecss -c purgecss.config.js
+      - name: Deploy via rsync over SSH
+        if: github.event_name != 'pull_request'
+        uses: Burnett01/rsync-deployments@8.0.4
+        with:
+          # The remote account cannot change ownership or directory timestamps.
+          switches: -avz --no-perms --no-owner --no-group -O
+          path: _site/
+          remote_path: ${{ secrets.VM_DEPLOY_PATH }}
+          remote_host: ${{ secrets.VM_PUBLIC_IP }}
+          remote_user: ${{ secrets.DEPLOY_USERNAME }}
+          remote_key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
